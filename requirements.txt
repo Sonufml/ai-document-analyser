@@ -1,0 +1,6 @@
+flask
+groq
+pdfplumber
+openpyxl
+python-dotenv
+requests

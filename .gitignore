@@ -1,0 +1,5 @@
+.env
+venve/
+__pychache__/
+output/
+uploads/

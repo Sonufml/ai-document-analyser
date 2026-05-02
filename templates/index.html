@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AI Document Analyser</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --navy:       #003366;
+      --navy-light: #004999;
+      --navy-pale:  #e8f0fe;
+      --accent:     #0077cc;
+      --success:    #00875a;
+      --bg:         #f4f7fb;
+      --white:      #ffffff;
+      --gray-1:     #f8fafc;
+      --gray-2:     #e2e8f0;
+      --gray-3:     #94a3b8;
+      --gray-4:     #475569;
+      --text:       #1e293b;
+      --shadow-sm:  0 1px 3px rgba(0,0,0,0.08);
+      --shadow-md:  0 4px 20px rgba(0,0,0,0.10);
+      --shadow-lg:  0 8px 40px rgba(0,0,0,0.14);
+      --radius:     14px;
+      --transition: all 0.25s cubic-bezier(0.4,0,0.2,1);
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 16px;
+      color: var(--text);
+    }
+
+    /* ── HEADER ── */
+    header {
+      text-align: center;
+      margin-bottom: 32px;
+      animation: fadeDown 0.6s ease both;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--navy-pale);
+      color: var(--navy);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      font-size: 32px;
+      font-weight: 700;
+      color: var(--navy);
+      letter-spacing: -0.5px;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      color: var(--gray-4);
+      font-size: 15px;
+      font-weight: 400;
+      max-width: 420px;
+    }
+
+    /* ── MAIN CARD ── */
+    .card {
+      background: var(--white);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-lg);
+      width: 100%;
+      max-width: 560px;
+      overflow: hidden;
+      animation: fadeUp 0.6s ease 0.1s both;
+    }
+
+    .card-body { padding: 36px 36px 28px; }
+
+    /* ── UPLOAD ZONE ── */
+    .upload-zone {
+      border: 2px dashed var(--gray-2);
+      border-radius: 12px;
+      padding: 36px 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: var(--transition);
+      background: var(--gray-1);
+      position: relative;
+    }
+
+    .upload-zone:hover,
+    .upload-zone.dragover {
+      border-color: var(--navy);
+      background: var(--navy-pale);
+    }
+
+    .upload-zone input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+    }
+
+    .upload-icon-wrap {
+      width: 56px;
+      height: 56px;
+      background: var(--navy-pale);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 14px;
+      transition: var(--transition);
+    }
+
+    .upload-zone:hover .upload-icon-wrap {
+      background: var(--navy);
+    }
+
+    .upload-icon-wrap svg {
+      width: 26px;
+      height: 26px;
+      stroke: var(--navy);
+      transition: var(--transition);
+    }
+
+    .upload-zone:hover .upload-icon-wrap svg { stroke: white; }
+
+    .upload-title {
+      font-weight: 600;
+      font-size: 15px;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+
+    .upload-hint {
+      font-size: 13px;
+      color: var(--gray-3);
+    }
+
+    /* ── FILE PILL ── */
+    .file-pill {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      background: var(--navy-pale);
+      border: 1px solid #c7d9f8;
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-top: 14px;
+      font-size: 13px;
+      color: var(--navy);
+      font-weight: 500;
+    }
+
+    .file-pill svg { width: 16px; height: 16px; stroke: var(--navy); flex-shrink: 0; }
+    .file-pill.visible { display: flex; }
+
+    .remove-file {
+      margin-left: auto;
+      cursor: pointer;
+      color: var(--gray-3);
+      font-size: 18px;
+      line-height: 1;
+      border: none;
+      background: none;
+      padding: 0;
+      transition: var(--transition);
+      width: auto;
+    }
+    .remove-file:hover { color: #e53e3e; }
+
+    /* ── BUTTON ── */
+    .btn {
+      width: 100%;
+      padding: 14px;
+      background: var(--navy);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 18px;
+      transition: var(--transition);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      letter-spacing: 0.2px;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--navy-light);
+      box-shadow: 0 4px 14px rgba(0,51,102,0.3);
+      transform: translateY(-1px);
+    }
+
+    .btn:disabled { background: var(--gray-2); color: var(--gray-3); cursor: not-allowed; transform: none; box-shadow: none; }
+
+    /* ── PROGRESS ── */
+    .progress-wrap {
+      display: none;
+      margin-top: 20px;
+    }
+
+    .progress-wrap.visible { display: block; }
+
+    .progress-steps {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .progress-step {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      flex: 1;
+      position: relative;
+    }
+
+    .progress-step:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      top: 13px;
+      left: 60%;
+      width: 80%;
+      height: 2px;
+      background: var(--gray-2);
+      transition: background 0.4s ease;
+      z-index: 0;
+    }
+
+    .progress-step.done:not(:last-child)::after { background: var(--success); }
+
+    .step-dot {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--gray-2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--gray-3);
+      transition: var(--transition);
+      position: relative;
+      z-index: 1;
+    }
+
+    .progress-step.active .step-dot {
+      background: var(--navy);
+      color: white;
+      box-shadow: 0 0 0 4px var(--navy-pale);
+    }
+
+    .progress-step.done .step-dot {
+      background: var(--success);
+      color: white;
+    }
+
+    .step-label {
+      font-size: 10px;
+      color: var(--gray-3);
+      font-weight: 500;
+      text-align: center;
+    }
+
+    .progress-step.active .step-label,
+    .progress-step.done .step-label { color: var(--text); }
+
+    .progress-msg {
+      text-align: center;
+      font-size: 13px;
+      color: var(--gray-4);
+      margin-top: 6px;
+      min-height: 18px;
+    }
+
+    /* ── RESULTS PREVIEW ── */
+    .results-wrap {
+      display: none;
+      margin-top: 20px;
+      border: 1px solid var(--gray-2);
+      border-radius: 12px;
+      overflow: hidden;
+      animation: fadeUp 0.4s ease both;
+    }
+
+    .results-wrap.visible { display: block; }
+
+    .results-header {
+      background: var(--navy);
+      color: white;
+      padding: 12px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .results-body { padding: 16px; }
+
+    .result-row {
+      margin-bottom: 14px;
+    }
+
+    .result-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--gray-3);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      margin-bottom: 4px;
+    }
+
+    .result-value {
+      font-size: 13px;
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .key-points-list {
+      list-style: none;
+      padding: 0;
+    }
+
+    .key-points-list li {
+      font-size: 13px;
+      color: var(--text);
+      padding: 5px 0 5px 18px;
+      position: relative;
+      line-height: 1.5;
+      border-bottom: 1px solid var(--gray-1);
+    }
+
+    .key-points-list li:last-child { border-bottom: none; }
+
+    .key-points-list li::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 12px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--navy);
+    }
+
+    /* ── DOWNLOAD BUTTON ── */
+    .btn-download {
+      width: 100%;
+      padding: 13px;
+      background: var(--success);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 16px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: var(--transition);
+      text-decoration: none;
+    }
+
+    .btn-download:hover {
+      background: #006644;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 14px rgba(0,135,90,0.3);
+    }
+
+    .btn-download.visible { display: flex; }
+
+    .btn-reset {
+      width: 100%;
+      padding: 10px;
+      background: none;
+      color: var(--gray-4);
+      border: 1px solid var(--gray-2);
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      margin-top: 10px;
+      display: none;
+      transition: var(--transition);
+    }
+
+    .btn-reset:hover { border-color: var(--navy); color: var(--navy); }
+    .btn-reset.visible { display: block; }
+
+    /* ── HOW IT WORKS ── */
+    .how-it-works {
+      width: 100%;
+      max-width: 560px;
+      margin-top: 24px;
+      animation: fadeUp 0.6s ease 0.2s both;
+    }
+
+    .how-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--gray-3);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      text-align: center;
+      margin-bottom: 14px;
+    }
+
+    .steps-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    .step-card {
+      flex: 1;
+      background: var(--white);
+      border-radius: 10px;
+      padding: 14px 12px;
+      text-align: center;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .step-emoji { font-size: 22px; margin-bottom: 6px; }
+
+    .step-card-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 3px;
+    }
+
+    .step-card-desc {
+      font-size: 11px;
+      color: var(--gray-3);
+      line-height: 1.4;
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      margin-top: 28px;
+      font-size: 12px;
+      color: var(--gray-3);
+      text-align: center;
+      animation: fadeUp 0.6s ease 0.3s both;
+    }
+
+    /* ── ANIMATIONS ── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fadeDown {
+      from { opacity: 0; transform: translateY(-12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.5; }
+    }
+
+    .pulsing { animation: pulse 1.4s ease infinite; }
+  </style>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header>
+    <div class="badge">✦ Powered by Llama 3.3 · Local AI</div>
+    <h1>AI Document Analyser</h1>
+    <p class="subtitle">Upload any PDF and get an instant structured Excel report with AI-extracted insights</p>
+  </header>
+
+  <!-- MAIN CARD -->
+  <div class="card">
+    <div class="card-body">
+
+      <!-- Upload zone -->
+      <div class="upload-zone" id="upload-zone">
+        <input type="file" id="pdf-input" accept=".pdf" />
+        <div class="upload-icon-wrap">
+          <svg fill="none" viewBox="0 0 24 24" stroke-width="1.8" xmlns="http://www.w3.org/2000/svg">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/>
+          </svg>
+        </div>
+        <div class="upload-title">Drop your PDF here</div>
+        <div class="upload-hint">or click to browse files</div>
+      </div>
+
+      <!-- File pill -->
+      <div class="file-pill" id="file-pill">
+        <svg fill="none" viewBox="0 0 24 24" stroke-width="1.8" xmlns="http://www.w3.org/2000/svg">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/>
+        </svg>
+        <span id="file-name-text">No file chosen</span>
+        <button class="remove-file" id="remove-file" type="button">×</button>
+      </div>
+
+      <!-- Analyse button -->
+      <button class="btn" id="analyse-btn" disabled>
+        <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z"/>
+        </svg>
+        Analyse Document
+      </button>
+
+      <!-- Progress tracker -->
+      <div class="progress-wrap" id="progress-wrap">
+        <div class="progress-steps">
+          <div class="progress-step" id="step-1">
+            <div class="step-dot">1</div>
+            <div class="step-label">Reading PDF</div>
+          </div>
+          <div class="progress-step" id="step-2">
+            <div class="step-dot">2</div>
+            <div class="step-label">AI Analysis</div>
+          </div>
+          <div class="progress-step" id="step-3">
+            <div class="step-dot">3</div>
+            <div class="step-label">Extracting</div>
+          </div>
+          <div class="progress-step" id="step-4">
+            <div class="step-dot">4</div>
+            <div class="step-label">Report Ready</div>
+          </div>
+        </div>
+        <div class="progress-msg pulsing" id="progress-msg">Uploading your document...</div>
+      </div>
+
+      <!-- Results preview -->
+      <div class="results-wrap" id="results-wrap">
+        <div class="results-header">
+          ✦ Analysis Complete — Preview
+        </div>
+        <div class="results-body">
+          <div class="result-row">
+            <div class="result-label">Topic</div>
+            <div class="result-value" id="preview-topic">—</div>
+          </div>
+          <div class="result-row">
+            <div class="result-label">Key Points</div>
+            <ul class="key-points-list" id="preview-points"></ul>
+          </div>
+          <div class="result-row">
+            <div class="result-label">Summary</div>
+            <div class="result-value" id="preview-summary">—</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Download & Reset buttons -->
+      <a class="btn-download" id="download-btn">
+        <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/>
+        </svg>
+        Download Excel Report
+      </a>
+      <button class="btn-reset" id="reset-btn">Analyse another document</button>
+
+    </div>
+  </div>
+
+  <!-- HOW IT WORKS -->
+  <div class="how-it-works">
+    <div class="how-title">How it works</div>
+    <div class="steps-row">
+      <div class="step-card">
+        <div class="step-emoji">📄</div>
+        <div class="step-card-title">Upload PDF</div>
+        <div class="step-card-desc">Any PDF document</div>
+      </div>
+      <div class="step-card">
+        <div class="step-emoji">🤖</div>
+        <div class="step-card-title">AI Reads It</div>
+        <div class="step-card-desc">Llama 3.3 analyses content</div>
+      </div>
+      <div class="step-card">
+        <div class="step-emoji">✦</div>
+        <div class="step-card-title">Extracts Insights</div>
+        <div class="step-card-desc">Topic, points, summary</div>
+      </div>
+      <div class="step-card">
+        <div class="step-emoji">📊</div>
+        <div class="step-card-title">Excel Report</div>
+        <div class="step-card-desc">Downloads instantly</div>
+      </div>
+    </div>
+  </div>
+
+  <footer>Built with Python · Flask · Groq · LLaMA 3.3</footer>
+
+  <script>
+    const input       = document.getElementById('pdf-input');
+    const zone        = document.getElementById('upload-zone');
+    const pill        = document.getElementById('file-pill');
+    const nameText    = document.getElementById('file-name-text');
+    const removeBtn   = document.getElementById('remove-file');
+    const analyseBtn  = document.getElementById('analyse-btn');
+    const progressWrap= document.getElementById('progress-wrap');
+    const progressMsg = document.getElementById('progress-msg');
+    const resultsWrap = document.getElementById('results-wrap');
+    const downloadBtn = document.getElementById('download-btn');
+    const resetBtn    = document.getElementById('reset-btn');
+
+    let selectedFile = null;
+
+    // ── File selected ──────────────────────────────────────────
+    input.addEventListener('change', () => {
+      if (input.files[0]) setFile(input.files[0]);
+    });
+
+    function setFile(file) {
+      selectedFile = file;
+      nameText.textContent = file.name;
+      pill.classList.add('visible');
+      analyseBtn.disabled = false;
+    }
+
+    // ── Remove file ────────────────────────────────────────────
+    removeBtn.addEventListener('click', () => {
+      selectedFile = null;
+      input.value = '';
+      pill.classList.remove('visible');
+      analyseBtn.disabled = true;
+    });
+
+    // ── Drag and drop ──────────────────────────────────────────
+    zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('dragover'); });
+    zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
+    zone.addEventListener('drop', e => {
+      e.preventDefault();
+      zone.classList.remove('dragover');
+      const file = e.dataTransfer.files[0];
+      if (file && file.type === 'application/pdf') setFile(file);
+    });
+
+    // ── Progress helpers ───────────────────────────────────────
+    function setStep(n, msg) {
+      document.querySelectorAll('.progress-step').forEach((el, i) => {
+        el.classList.remove('active', 'done');
+        if (i + 1 < n)  el.classList.add('done');
+        if (i + 1 === n) el.classList.add('active');
+      });
+      progressMsg.textContent = msg;
+    }
+
+    // ── Analyse ────────────────────────────────────────────────
+    analyseBtn.addEventListener('click', async () => {
+      if (!selectedFile) return;
+
+      // Reset UI
+      analyseBtn.disabled = true;
+      progressWrap.classList.add('visible');
+      resultsWrap.classList.remove('visible');
+      downloadBtn.classList.remove('visible');
+      resetBtn.classList.remove('visible');
+      progressMsg.classList.add('pulsing');
+
+      setStep(1, 'Reading your PDF...');
+      await sleep(600);
+      setStep(2, 'Sending to AI for analysis...');
+
+      // Build form data
+      const formData = new FormData();
+      formData.append('pdf', selectedFile);
+
+      // Also ask for JSON preview
+      formData.append('preview', 'true');
+
+      try {
+        const response = await fetch('/analyse', {
+          method: 'POST',
+          body: formData
+        });
+
+        setStep(3, 'Extracting key insights...');
+        await sleep(400);
+
+        if (!response.ok) {
+          const err = await response.text();
+          throw new Error(err);
+        }
+
+        // Check if response is JSON (preview) or file (download)
+        const contentType = response.headers.get('content-type');
+
+        if (contentType && contentType.includes('application/json')) {
+          // We got a preview response
+          const data = await response.json();
+          showPreview(data);
+
+          setStep(4, 'Report is ready!');
+          progressMsg.classList.remove('pulsing');
+
+          // Now fetch the actual file
+          downloadBtn.href = '/download/' + data.file_id;
+          downloadBtn.classList.add('visible');
+
+        } else {
+          // Direct file download fallback
+          const blob = await response.blob();
+          const url  = URL.createObjectURL(blob);
+          setStep(4, 'Report is ready!');
+          progressMsg.classList.remove('pulsing');
+          downloadBtn.href = url;
+          downloadBtn.download = 'AI_Analysis_Report.xlsx';
+          downloadBtn.classList.add('visible');
+        }
+
+        resetBtn.classList.add('visible');
+
+      } catch (err) {
+        progressMsg.classList.remove('pulsing');
+        progressMsg.textContent = '✗ Error: ' + err.message;
+      }
+    });
+
+    function showPreview(data) {
+      document.getElementById('preview-topic').textContent = data.topic || '—';
+
+      const ul = document.getElementById('preview-points');
+      ul.innerHTML = '';
+      (data.key_points || []).forEach(pt => {
+        const li = document.createElement('li');
+        li.textContent = pt;
+        ul.appendChild(li);
+      });
+
+      let summary = data.summary || '—';
+      if (Array.isArray(summary)) summary = summary.join(' ');
+      document.getElementById('preview-summary').textContent = summary;
+
+      resultsWrap.classList.add('visible');
+    }
+
+    // ── Reset ──────────────────────────────────────────────────
+    resetBtn.addEventListener('click', () => {
+      selectedFile = null;
+      input.value = '';
+      pill.classList.remove('visible');
+      progressWrap.classList.remove('visible');
+      resultsWrap.classList.remove('visible');
+      downloadBtn.classList.remove('visible');
+      resetBtn.classList.remove('visible');
+      analyseBtn.disabled = true;
+      progressMsg.textContent = '';
+    });
+
+    function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+  </script>
+
+</body>
+</html>
