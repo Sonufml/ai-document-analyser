@@ -25,34 +25,34 @@ def read_pdf(file_path):
 # ── STAGE 2: Ask Groq (Mistral) ──────────────────────────────────
 def ask_groq(text):
     prompt = f"""
-You are a document analysis assistant.
-Read the following document text and extract key information from it.
+You are a document analysis assistant. You can read documents in any language including German.
+Extract key information from the document and respond in ENGLISH.
 
-Return ONLY a valid JSON object with exactly these fields:
+You MUST return ONLY this exact JSON structure, nothing else:
 
 {{
-  "topic": "one sentence describing the main subject",
+  "topic": "one sentence describing the main subject in English",
   "key_points": [
-    {{"keyword": "Short Label", "detail": "Full explanation of this point"}},
-    {{"keyword": "Short Label", "detail": "Full explanation of this point"}},
-    {{"keyword": "Short Label", "detail": "Full explanation of this point"}}
+    {{"keyword": "Short Label", "detail": "Full explanation in English"}},
+    {{"keyword": "Short Label", "detail": "Full explanation in English"}},
+    {{"keyword": "Short Label", "detail": "Full explanation in English"}}
   ],
-  "summary": "A 2-sentence summary as a single string"
+  "summary": "A 2-sentence summary in English as a single string"
 }}
 
-Each key_point MUST be an object with exactly two fields: keyword and detail.
-keyword must be 1-3 words only.
-detail must be a full sentence.
+RULES:
+- Return ONLY the JSON object
+- No markdown, no code blocks, no backticks
+- No text before or after the JSON
+- Always respond in English regardless of document language
 
 Document text:
 {text[:3000]}
-
-Return ONLY the JSON object. No explanation. No markdown. No extra text.
 """
     response = client.chat.completions.create(
         model="llama-3.3-70b-versatile",
         messages=[{"role": "user", "content": prompt}],
-        temperature=0.3
+        temperature=0.1
     )
     return response.choices[0].message.content
 
@@ -61,12 +61,20 @@ Return ONLY the JSON object. No explanation. No markdown. No extra text.
 def parse_response(raw):
     try:
         cleaned = raw.strip()
-        if cleaned.startswith("```"):
+        # Strip markdown code blocks if present
+        if "```" in cleaned:
             cleaned = cleaned.split("```")[1]
             if cleaned.startswith("json"):
                 cleaned = cleaned[4:]
+        # Find JSON object boundaries
+        start = cleaned.find("{")
+        end   = cleaned.rfind("}") + 1
+        if start != -1 and end != 0:
+            cleaned = cleaned[start:end]
         return json.loads(cleaned)
-    except json.JSONDecodeError:
+    except json.JSONDecodeError as e:
+        print(f"JSON parse error: {e}")
+        print(f"Raw response was: {raw}")
         return None
 
 

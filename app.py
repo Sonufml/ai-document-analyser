@@ -36,10 +36,11 @@ def analyse():
         # Run pipeline step by step so we can return preview
         text   = read_pdf(pdf_path)
         raw    = ask_groq(text)
-        data   = parse_response(raw)
-        print("DEBUG key_points:", data.get("key_points"))
+        data = parse_response(raw)
+        print("DEBUG key_points:", data.get("key_points") if data else "NONE - parse failed")
+
         if not data:
-            return "Could not parse AI response", 500
+            return jsonify({"error": "Could not parse AI response. Try a different PDF."}), 500
 
         write_to_excel(data, file.filename, output_path)
 
